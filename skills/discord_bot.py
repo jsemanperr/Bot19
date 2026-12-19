@@ -53,7 +53,10 @@ def _crear_cliente():
     @cliente.event
     async def on_message(mensaje):
         # Evita que el bot se responda a sí mismo (bucle infinito).
-        if mensaje.author == cliente.user:
+        if mensaje.author == cliente.user or mensaje.author.bot:
+            return
+        permitidos = {i.strip() for i in os.getenv("DISCORD_ALLOWED_USER_IDS", "").split(",") if i.strip()}
+        if str(mensaje.author.id) not in permitidos:
             return
 
         texto = (mensaje.content or "").strip()

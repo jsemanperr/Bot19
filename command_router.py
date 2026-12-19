@@ -68,7 +68,7 @@ def _ejecutar(nombre: str, texto: str, remitente: str) -> str:
 
 def _difundir_respuesta(respuesta: str, remitente: str) -> None:
     """Entrega el texto al otro canal sin duplicar el mensaje ya respondido."""
-    if os.getenv("BROADCAST_RESPONSES", "true").lower() != "true":
+    if os.getenv("BROADCAST_RESPONSES", "false").lower() != "true":
         return
     if remitente.startswith("telegram:"):
         numero = os.getenv("USER_WHATSAPP_NUMBER", "").strip()

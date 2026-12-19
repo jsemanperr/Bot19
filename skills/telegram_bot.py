@@ -25,7 +25,7 @@ from dotenv import load_dotenv
 try:
     from telegram import Update
     from telegram.error import Conflict
-    from telegram.ext import Application, MessageHandler, CommandHandler, ContextTypes, filters
+    from telegram.ext import Application, ApplicationHandlerStop, MessageHandler, CommandHandler, ContextTypes, TypeHandler, filters
     HAS_TELEGRAM = True
 except ImportError:
     HAS_TELEGRAM = False
@@ -205,6 +205,25 @@ async def _manejar_error(update: object, context: "ContextTypes.DEFAULT_TYPE") -
     logger.error("Error no controlado del bot de Telegram: %s", error)
 
 
+
+def _chats_permitidos() -> set[str]:
+    """Chats que pueden usar el bot: TELEGRAM_CHAT_ID (varios separados por coma)."""
+    return {c.strip() for c in os.getenv("TELEGRAM_CHAT_ID", "").split(",") if c.strip()}
+
+
+async def _porton(update: "Update", context: "ContextTypes.DEFAULT_TYPE") -> None:
+    """Corta cualquier actualización que no venga de un chat autorizado."""
+    chat = update.effective_chat
+    if chat is not None and str(chat.id) in _chats_permitidos():
+        return
+    if chat is not None:
+        logger.warning("Telegram: chat no autorizado %s; se ignora.", chat.id)
+        with suppress(Exception):
+            if update.message:
+                await update.message.reply_text(f"Este bot es privado. Tu ID de chat es {chat.id}.")
+    raise ApplicationHandlerStop
+
+
 def iniciar_bot_telegram() -> None:
     """
     Inicializa y arranca el bot de Telegram en modo polling.
@@ -246,6 +265,7 @@ def iniciar_bot_telegram() -> None:
             ])
 
         aplicacion = Application.builder().token(TELEGRAM_BOT_TOKEN).post_init(configurar_menu).build()
+        aplicacion.add_handler(TypeHandler(Update, _porton), group=-1)
         aplicacion.add_handler(CommandHandler("start", _comando_start))
         aplicacion.add_handler(CommandHandler(["help", "ayuda", "menu"], _comando_menu))
         aplicacion.add_handler(CommandHandler("ejemplos", _comando_menu))

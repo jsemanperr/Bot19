@@ -8,6 +8,9 @@ import re
 import lempi_api
 import whatsapp_bridge
 import telegram_bridge
+import logging
+
+logger = logging.getLogger("jarvis.skills.lempi")
 
 
 AYUDA = (
@@ -108,4 +111,5 @@ def usar_lempi(comando: str, remitente: str = "") -> str:
             return _texto_resultado(lempi_api.descargar_instagram(url=url)) if url else "Necesito la URL de Instagram."
         return AYUDA
     except Exception as error:
-        return f"No pude usar Lempi: {error}"
+        logger.warning("Lempi falló: %s", type(error).__name__)
+        return "No pude usar Lempi en este momento."

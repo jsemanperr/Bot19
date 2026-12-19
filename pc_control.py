@@ -23,10 +23,20 @@ logger = logging.getLogger("jarvis.pc_control")
 ES_WINDOWS = platform.system().lower() == "windows"
 
 
+APAGADO = "El control de la PC está apagado en este servidor (PC_CONTROL_ENABLED=false)."
+
+
+def _activo() -> bool:
+    """En la nube no hay PC que controlar: solo se activa a propósito en tu propia máquina."""
+    return os.getenv("PC_CONTROL_ENABLED", "false").lower() == "true"
+
+
 def apagar_pc(confirmado: bool = False) -> str:
     """
     Apaga la PC. Requiere confirmacion explicita.
     """
+    if not _activo():
+        return APAGADO
     if not confirmado:
         return "Esta accion apagara la PC. Respondé 'confirmar apagado' para continuar."
     try:
@@ -44,6 +54,8 @@ def reiniciar_pc(confirmado: bool = False) -> str:
     """
     Reinicia la PC. Requiere confirmacion explicita.
     """
+    if not _activo():
+        return APAGADO
     if not confirmado:
         return "Esta accion reiniciara la PC. Respondé 'confirmar reinicio' para continuar."
     try:
@@ -59,6 +71,8 @@ def reiniciar_pc(confirmado: bool = False) -> str:
 
 def cancelar_apagado() -> str:
     """Cancela un apagado/reinicio programado (por si el usuario se arrepiente)."""
+    if not _activo():
+        return APAGADO
     try:
         if ES_WINDOWS:
             subprocess.run(["shutdown", "/a"], check=True)
@@ -73,6 +87,8 @@ def abrir_aplicacion(nombre: str) -> str:
     Abre una aplicacion por su nombre de ejecutable o comando conocido
     (ej: 'notepad', 'chrome', 'explorer').
     """
+    if not _activo():
+        return APAGADO
     if not nombre:
         return "Decime que aplicacion queres abrir."
     try:
@@ -95,6 +111,8 @@ def cerrar_aplicacion(nombre: str, confirmado: bool = False) -> str:
     Requiere confirmacion explicita por ser una accion potencialmente
     destructiva (puede perderse trabajo no guardado).
     """
+    if not _activo():
+        return APAGADO
     if not nombre:
         return "Decime que aplicacion queres cerrar."
     if not confirmado:
